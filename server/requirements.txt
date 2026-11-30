@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+pydantic-settings
+sqlalchemy[asyncio]>=2
+asyncpg
+redis>=5
+python-jose[cryptography]
+httpx
+qrcode[pil]
+pillow
+numpy
+pytest
+pytest-asyncio

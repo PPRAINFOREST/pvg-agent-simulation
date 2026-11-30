@@ -1,0 +1,53 @@
+# Run from runtime/pvg-app with a separate Compose project name.
+services:
+  db:
+    image: imresamu/postgis:16-3.4
+    environment:
+      POSTGRES_USER: pvg
+      POSTGRES_PASSWORD: ${HUATU_DB_PASSWORD:-huatu_demo_local}
+      POSTGRES_DB: pvg
+    volumes:
+      - huatu_pgdata:/var/lib/postgresql/data
+      - ./server/db/init.sql:/docker-entrypoint-initdb.d/10_postgis.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U pvg -d pvg]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build: ./server
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pvg:${HUATU_DB_PASSWORD:-huatu_demo_local}@db:5432/pvg
+      REDIS_URL: redis://redis:6379/0
+      DEBUG: "0"
+      RETRIEVER: ${RETRIEVER:-builtin}
+      RAGFLOW_BASE: ${RAGFLOW_BASE:-http://host.docker.internal:9380}
+      RAGFLOW_API_KEY: ${RAGFLOW_API_KEY:-}
+      RAGFLOW_DATASET_IDS: ${RAGFLOW_DATASET_IDS:-}
+      RAGFLOW_AIRPORT_IDS: ${RAGFLOW_AIRPORT_IDS:-}
+      RAGFLOW_ATTRACTIONS_IDS: ${RAGFLOW_ATTRACTIONS_IDS:-}
+      RAGFLOW_RERANK_ID: ${RAGFLOW_RERANK_ID:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE: ${DEEPSEEK_BASE:-https://api.deepseek.com/v1}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
+    ports:
+      - "127.0.0.1:${HUATU_AIRPORT_PORT:-8000}:8000"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./server:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+volumes:
+  huatu_pgdata:

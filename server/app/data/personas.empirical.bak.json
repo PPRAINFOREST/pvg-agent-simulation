@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "schema": "pvg.personas/v1",
+    "source": "empirical",
+    "calibratedAt": null,
+    "model": null,
+    "samplesPerCell": 0,
+    "note": "经验兜底版：客观量表为公开规则/经验固定值；archetypes 为人工设定的初始倾向。运行 server/scripts/calibrate_personas.py 后，source 变为 calibrated 并覆盖 archetypes，objective 保持不变。"
+  },
+  "objective": {
+    "comment": "客观量（不让大模型标定）：服务时间、自助资格、人群占比、logit 权重与换队代价。",
+    "serviceSeconds": {
+      "imm_manual": 30,
+      "imm_ego": 12
+    },
+    "jockeySwitchCostSec": 10,
+    "jockeyGapMinSec": 30,
+    "jockeyRecheckSec": 12,
+    "betaWait": 1.4,
+    "betaRecommend": 1.8,
+    "archetypeMix": {
+      "business_frequent": 0.15,
+      "family_with_kids": 0.15,
+      "elderly_group": 0.12,
+      "first_time_foreign": 0.25,
+      "transfer_rushed": 0.13,
+      "young_student": 0.2
+    },
+    "egoEligibility": {
+      "business_frequent": 0.97,
+      "family_with_kids": 0.7,
+      "elderly_group": 0.35,
+      "first_time_foreign": 0.55,
+      "transfer_rushed": 0.9,
+      "young_student": 0.9
+    }
+  },
+  "archetypes": {
+    "business_frequent": {
+      "name": {
+        "zh": "商务常旅客",
+        "en": "Business Frequent Flyer"
+      },
+      "appUse": 0.97,
+      "egoPreference": 0.93,
+      "compliance": 0.8,
+      "urgency": 0.75,
+      "patienceSec": 150,
+      "patienceSdSec": 45,
+      "jockeyProb": 0.4
+    },
+    "family_with_kids": {
+      "name": {
+        "zh": "带娃家庭",
+        "en": "Family with Kids"
+      },
+      "appUse": 0.7,
+      "egoPreference": 0.45,
+      "compliance": 0.7,
+      "urgency": 0.4,
+      "patienceSec": 300,
+      "patienceSdSec": 90,
+      "jockeyProb": 0.15
+    },
+    "elderly_group": {
+      "name": {
+        "zh": "老年团队",
+        "en": "Elderly Group"
+      },
+      "appUse": 0.25,
+      "egoPreference": 0.15,
+      "compliance": 0.8,
+      "urgency": 0.2,
+      "patienceSec": 420,
+      "patienceSdSec": 120,
+      "jockeyProb": 0.08
+    },
+    "first_time_foreign": {
+      "name": {
+        "zh": "首次来华外国旅客",
+        "en": "First-time Foreign Visitor"
+      },
+      "appUse": 0.55,
+      "egoPreference": 0.4,
+      "compliance": 0.55,
+      "urgency": 0.55,
+      "patienceSec": 260,
+      "patienceSdSec": 90,
+      "jockeyProb": 0.2
+    },
+    "transfer_rushed": {
+      "name": {
+        "zh": "中转赶机旅客",
+        "en": "Rushed Transfer Passenger"
+      },
+      "appUse": 0.9,
+      "egoPreference": 0.9,
+      "compliance": 0.6,
+      "urgency": 0.95,
+      "patienceSec": 75,
+      "patienceSdSec": 30,
+      "jockeyProb": 0.55
+    },
+    "young_student": {
+      "name": {
+        "zh": "年轻留学生/散客",
+        "en": "Young Student / Independent Traveler"
+      },
+      "appUse": 0.9,
+      "egoPreference": 0.85,
+      "compliance": 0.5,
+      "urgency": 0.5,
+      "patienceSec": 220,
+      "patienceSdSec": 70,
+      "jockeyProb": 0.3
+    }
+  }
+}

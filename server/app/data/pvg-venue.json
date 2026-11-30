@@ -1,0 +1,1395 @@
+{
+  "id": "pvg",
+  "name": {
+    "zh": "上海浦东国际机场",
+    "en": "Shanghai Pudong Intl."
+  },
+  "origin": [
+    121.8083,
+    31.1443
+  ],
+  "geo": {
+    "h3DefaultRes": 10,
+    "h3HotspotRes": 11,
+    "nearbyRadiusM": 100,
+    "nearbySameFloorOnly": true
+  },
+  "categories": [
+    {
+      "id": "drink",
+      "name": {
+        "zh": "饮品",
+        "en": "Drinks"
+      },
+      "icon": "drink",
+      "color": "#B45309"
+    },
+    {
+      "id": "food",
+      "name": {
+        "zh": "餐饮",
+        "en": "Food"
+      },
+      "icon": "food",
+      "color": "#C2410C"
+    },
+    {
+      "id": "shop",
+      "name": {
+        "zh": "购物",
+        "en": "Shopping"
+      },
+      "icon": "shop",
+      "color": "#7C3AED"
+    },
+    {
+      "id": "charge",
+      "name": {
+        "zh": "充电桩",
+        "en": "Charging"
+      },
+      "icon": "charge",
+      "color": "#0891B2"
+    },
+    {
+      "id": "toilet",
+      "name": {
+        "zh": "洗手间",
+        "en": "Restroom"
+      },
+      "icon": "toilet",
+      "color": "#475569"
+    },
+    {
+      "id": "sim",
+      "name": {
+        "zh": "流量卡",
+        "en": "SIM/eSIM"
+      },
+      "icon": "sim",
+      "color": "#0D9488"
+    },
+    {
+      "id": "tax",
+      "name": {
+        "zh": "退税",
+        "en": "Tax Refund"
+      },
+      "icon": "tax",
+      "color": "#CA8A04"
+    },
+    {
+      "id": "info",
+      "name": {
+        "zh": "问询",
+        "en": "Information"
+      },
+      "icon": "info",
+      "color": "#2563EB"
+    }
+  ],
+  "terminals": {
+    "T1": {
+      "id": "T1",
+      "name": {
+        "zh": "T1 航站楼",
+        "en": "Terminal 1"
+      },
+      "cx": -900,
+      "cy": 300,
+      "w": 850,
+      "h": 340,
+      "footprintSize": [
+        850,
+        340
+      ],
+      "popShare": 0.22,
+      "localOrigin": [
+        -900,
+        300
+      ],
+      "floors": {}
+    },
+    "T2": {
+      "id": "T2",
+      "name": {
+        "zh": "T2 航站楼",
+        "en": "Terminal 2"
+      },
+      "cx": -900,
+      "cy": -300,
+      "w": 900,
+      "h": 380,
+      "footprintSize": [
+        900,
+        380
+      ],
+      "popShare": 0.34,
+      "localOrigin": [
+        -900,
+        -300
+      ],
+      "floors": {
+        "L1": {
+          "level": "L1",
+          "name": {
+            "zh": "L1 行李/到达",
+            "en": "L1 Arrivals"
+          },
+          "lod": 0,
+          "zones": [
+            {
+              "id": "b1",
+              "kind": "baggage",
+              "name": {
+                "zh": "国内/国际行李提取大厅",
+                "en": "Baggage Hall"
+              },
+              "x": -450,
+              "y": -190,
+              "w": 420,
+              "h": 290,
+              "color": "#D7E7F8",
+              "areaRatio": 0.37592592592592594
+            },
+            {
+              "id": "m1",
+              "kind": "meet",
+              "name": {
+                "zh": "到达迎客 · 地面交通",
+                "en": "Arrivals · Ground Transport"
+              },
+              "x": -30,
+              "y": -190,
+              "w": 480,
+              "h": 290,
+              "color": "#D8F3E2",
+              "areaRatio": 0.42962962962962964
+            },
+            {
+              "id": "r1",
+              "kind": "retail",
+              "name": {
+                "zh": "服务带",
+                "en": "Services"
+              },
+              "x": -450,
+              "y": 100,
+              "w": 700,
+              "h": 90,
+              "color": "#FBEFC9",
+              "areaRatio": 0.19444444444444445
+            }
+          ],
+          "pois": [],
+          "servicePoints": [],
+          "bounds": {
+            "minX": -450,
+            "maxX": 450,
+            "minY": -190,
+            "maxY": 190
+          }
+        },
+        "L2": {
+          "level": "L2",
+          "name": {
+            "zh": "L2 国际到达 · 迎客",
+            "en": "L2 Intl Arrivals"
+          },
+          "lod": 1,
+          "zones": [
+            {
+              "id": "corridor",
+              "kind": "corridor",
+              "name": {
+                "zh": "到达廊道 · 检疫",
+                "en": "Arrival · Quarantine"
+              },
+              "x": 250,
+              "y": -190,
+              "w": 200,
+              "h": 290,
+              "color": "#F1E4D6",
+              "areaRatio": 0.17901234567901234
+            },
+            {
+              "id": "imm",
+              "kind": "imm",
+              "name": {
+                "zh": "边防检查（入境）",
+                "en": "Immigration"
+              },
+              "x": 110,
+              "y": -190,
+              "w": 140,
+              "h": 290,
+              "color": "#FBD9B8",
+              "areaRatio": 0.12530864197530864
+            },
+            {
+              "id": "baggage",
+              "kind": "baggage",
+              "name": {
+                "zh": "行李提取",
+                "en": "Baggage Claim"
+              },
+              "x": -90,
+              "y": -190,
+              "w": 200,
+              "h": 290,
+              "color": "#D7E7F8",
+              "areaRatio": 0.17901234567901234
+            },
+            {
+              "id": "customs",
+              "kind": "customs",
+              "name": {
+                "zh": "海关",
+                "en": "Customs"
+              },
+              "x": -210,
+              "y": -190,
+              "w": 120,
+              "h": 290,
+              "color": "#E2E8F0",
+              "areaRatio": 0.10740740740740741
+            },
+            {
+              "id": "meet",
+              "kind": "meet",
+              "name": {
+                "zh": "迎客大厅",
+                "en": "Meet & Greet"
+              },
+              "x": -450,
+              "y": -190,
+              "w": 240,
+              "h": 290,
+              "color": "#D8F3E2",
+              "areaRatio": 0.21481481481481482
+            },
+            {
+              "id": "retail",
+              "kind": "retail",
+              "name": {
+                "zh": "商业服务带",
+                "en": "Retail & Services"
+              },
+              "x": -450,
+              "y": 100,
+              "w": 700,
+              "h": 90,
+              "color": "#FBEFC9",
+              "areaRatio": 0.19444444444444445
+            }
+          ],
+          "pois": [
+            {
+              "id": "luckin",
+              "category": "drink",
+              "x": -392,
+              "y": 145,
+              "name": {
+                "zh": "瑞幸咖啡",
+                "en": "luckin coffee"
+              }
+            },
+            {
+              "id": "starbucks",
+              "category": "drink",
+              "x": -300,
+              "y": 145,
+              "name": {
+                "zh": "星巴克",
+                "en": "Starbucks"
+              }
+            },
+            {
+              "id": "noodle",
+              "category": "food",
+              "x": -190,
+              "y": 145,
+              "name": {
+                "zh": "本帮面馆",
+                "en": "Noodle House"
+              }
+            },
+            {
+              "id": "bakery",
+              "category": "food",
+              "x": -95,
+              "y": 145,
+              "name": {
+                "zh": "烘焙坊",
+                "en": "Bakery"
+              }
+            },
+            {
+              "id": "dutyfree",
+              "category": "shop",
+              "x": 20,
+              "y": 145,
+              "name": {
+                "zh": "中免提货 2E-3",
+                "en": "CDF Pickup 2E-3"
+              }
+            },
+            {
+              "id": "convenience",
+              "category": "shop",
+              "x": 150,
+              "y": 145,
+              "name": {
+                "zh": "便利店",
+                "en": "Convenience"
+              }
+            },
+            {
+              "id": "sim-kiosk",
+              "category": "sim",
+              "x": -400,
+              "y": -120,
+              "name": {
+                "zh": "综合服务点 · 流量卡/eSIM（9号门·24h）",
+                "en": "SIM/eSIM Service (Gate 9, 24h)"
+              },
+              "tall": true,
+              "queue": [
+                2,
+                40
+              ]
+            },
+            {
+              "id": "sim-kiosk2",
+              "category": "sim",
+              "x": -250,
+              "y": -120,
+              "name": {
+                "zh": "综合服务点（2A出口·24h）",
+                "en": "Service Point (Exit 2A, 24h)"
+              },
+              "tall": true,
+              "queue": [
+                1,
+                40
+              ]
+            },
+            {
+              "id": "tax-refund",
+              "category": "tax",
+              "x": -330,
+              "y": -40,
+              "name": {
+                "zh": "退税咨询",
+                "en": "Tax Refund Desk"
+              },
+              "tall": true,
+              "queue": [
+                1,
+                30
+              ]
+            },
+            {
+              "id": "info-meet",
+              "category": "info",
+              "x": -430,
+              "y": 20,
+              "name": {
+                "zh": "问询台",
+                "en": "Information"
+              },
+              "tall": true
+            },
+            {
+              "id": "charge1",
+              "category": "charge",
+              "x": -420,
+              "y": -170,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true
+            },
+            {
+              "id": "charge2",
+              "category": "charge",
+              "x": 40,
+              "y": -170,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true
+            },
+            {
+              "id": "charge3",
+              "category": "charge",
+              "x": 300,
+              "y": -170,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true
+            },
+            {
+              "id": "wc1",
+              "category": "toilet",
+              "x": 40,
+              "y": 70,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true
+            },
+            {
+              "id": "wc2",
+              "category": "toilet",
+              "x": -160,
+              "y": 70,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true
+            },
+            {
+              "id": "wc3",
+              "category": "toilet",
+              "x": 300,
+              "y": 70,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true
+            }
+          ],
+          "servicePoints": [
+            {
+              "id": "imm_manual",
+              "name": {
+                "zh": "人工边检通道",
+                "en": "Staffed Immigration"
+              },
+              "x": 180,
+              "y": -258,
+              "lanes": 6,
+              "serviceRatePerHour": 120,
+              "queueX": 214,
+              "color": "#F59E0B",
+              "queueModel": "lanes",
+              "mode": "manual",
+              "arrival": {
+                "levels": [
+                  400,
+                  800,
+                  1400,
+                  2200,
+                  3200
+                ]
+              }
+            },
+            {
+              "id": "imm_ego",
+              "name": {
+                "zh": "自助通关",
+                "en": "e-Gate Self-service"
+              },
+              "x": 180,
+              "y": -128,
+              "lanes": 8,
+              "serviceRatePerHour": 300,
+              "queueX": 214,
+              "color": "#0EA5E9",
+              "queueModel": "lanes",
+              "mode": "ego",
+              "arrival": {
+                "levels": [
+                  400,
+                  800,
+                  1400,
+                  2200,
+                  3200
+                ]
+              }
+            },
+            {
+              "id": "customs",
+              "name": {
+                "zh": "海关通道",
+                "en": "Customs"
+              },
+              "x": -150,
+              "y": -40,
+              "lanes": 6,
+              "serviceRatePerHour": 450,
+              "queueX": -128,
+              "color": "#94A3B8",
+              "arrival": {
+                "levels": [
+                  400,
+                  800,
+                  1400,
+                  2200,
+                  3200
+                ]
+              }
+            },
+            {
+              "id": "sim-kiosk",
+              "name": {
+                "zh": "流量卡柜台",
+                "en": "SIM Counter"
+              },
+              "x": -400,
+              "y": -95,
+              "lanes": 2,
+              "serviceRatePerHour": 45,
+              "queueX": -372,
+              "color": "#0D9488",
+              "arrival": {
+                "levels": [
+                  400,
+                  800,
+                  1400,
+                  2200,
+                  3200
+                ]
+              }
+            }
+          ],
+          "carousels": [
+            {
+              "x": -40,
+              "y": -150
+            },
+            {
+              "x": 30,
+              "y": -150
+            },
+            {
+              "x": -40,
+              "y": -40
+            },
+            {
+              "x": 30,
+              "y": -40
+            },
+            {
+              "x": -40,
+              "y": 70
+            },
+            {
+              "x": 30,
+              "y": 70
+            }
+          ],
+          "gates": [
+            {
+              "no": 58,
+              "x": 436,
+              "y": -170
+            },
+            {
+              "no": 62,
+              "x": 436,
+              "y": -136
+            },
+            {
+              "no": 66,
+              "x": 436,
+              "y": -102
+            },
+            {
+              "no": 70,
+              "x": 436,
+              "y": -68
+            },
+            {
+              "no": 74,
+              "x": 436,
+              "y": -34
+            },
+            {
+              "no": 78,
+              "x": 436,
+              "y": 0
+            },
+            {
+              "no": 82,
+              "x": 436,
+              "y": 34
+            },
+            {
+              "no": 86,
+              "x": 436,
+              "y": 68
+            },
+            {
+              "no": 90,
+              "x": 436,
+              "y": 102
+            }
+          ],
+          "gateRange": {
+            "range": [
+              58,
+              90
+            ],
+            "groups": {
+              "intl_D": [
+                58,
+                62,
+                66,
+                70,
+                74,
+                78,
+                82,
+                86,
+                90
+              ]
+            }
+          },
+          "apmPoint": {
+            "x": 430,
+            "y": 78
+          },
+          "flows": [
+            {
+              "id": "intl_arrival",
+              "spawnZoneKind": "corridor",
+              "mix": 0.62,
+              "steps": [
+                {
+                  "afterCarousel": true,
+                  "dwellTicks": 50,
+                  "decisionPointId": "imm_split"
+                },
+                {
+                  "servicePointId": "customs"
+                }
+              ],
+              "exitX": -470,
+              "errands": {
+                "enabled": true
+              }
+            }
+          ],
+          "bounds": {
+            "minX": -450,
+            "maxX": 450,
+            "minY": -190,
+            "maxY": 190
+          },
+          "decisionPoints": [
+            {
+              "id": "imm_split",
+              "name": {
+                "zh": "边检分流点",
+                "en": "Immigration Fork"
+              },
+              "x": 246,
+              "y": -190,
+              "options": [
+                "imm_manual",
+                "imm_ego"
+              ]
+            }
+          ],
+          "verticals": [
+            {
+              "id": "lift-imm",
+              "kind": "elevator",
+              "x": 150,
+              "y": -70,
+              "floors": [
+                "L1",
+                "L2",
+                "L3"
+              ],
+              "name": {
+                "zh": "中央电梯",
+                "en": "Central Elevator"
+              }
+            },
+            {
+              "id": "lift-east",
+              "kind": "elevator",
+              "x": 340,
+              "y": -150,
+              "floors": [
+                "L1",
+                "L2",
+                "L3"
+              ],
+              "name": {
+                "zh": "东翼电梯",
+                "en": "East Elevator"
+              }
+            },
+            {
+              "id": "esc-retail",
+              "kind": "escalator",
+              "x": -150,
+              "y": 40,
+              "floors": [
+                "L1",
+                "L2",
+                "L3"
+              ],
+              "name": {
+                "zh": "商业区扶梯",
+                "en": "Retail Escalator"
+              }
+            },
+            {
+              "id": "esc-meet",
+              "kind": "escalator",
+              "x": -430,
+              "y": -100,
+              "floors": [
+                "L1",
+                "L2",
+                "L3"
+              ],
+              "name": {
+                "zh": "迎客区扶梯",
+                "en": "Meet Escalator"
+              }
+            }
+          ]
+        },
+        "L3": {
+          "level": "L3",
+          "name": {
+            "zh": "L3 国际出发",
+            "en": "L3 Intl Departures"
+          },
+          "lod": 1,
+          "zones": [
+            {
+              "id": "checkin",
+              "kind": "checkin",
+              "name": {
+                "zh": "值机 · 出发大厅",
+                "en": "Check-in Hall"
+              },
+              "x": -350,
+              "y": -190,
+              "w": 200,
+              "h": 290,
+              "color": "#E0E7FF",
+              "areaRatio": 0.1696
+            },
+            {
+              "id": "security",
+              "kind": "security",
+              "name": {
+                "zh": "安全检查",
+                "en": "Security Check"
+              },
+              "x": -175,
+              "y": -190,
+              "w": 150,
+              "h": 290,
+              "color": "#FBD9B8",
+              "areaRatio": 0.1272
+            },
+            {
+              "id": "emig",
+              "kind": "imm",
+              "name": {
+                "zh": "出境边检",
+                "en": "Emigration"
+              },
+              "x": -25,
+              "y": -190,
+              "w": 150,
+              "h": 290,
+              "color": "#F4D8A8",
+              "areaRatio": 0.1272
+            },
+            {
+              "id": "concourse",
+              "kind": "concourse",
+              "name": {
+                "zh": "国际候机厅 · 登机口",
+                "en": "Intl Concourse · Gates"
+              },
+              "x": 250,
+              "y": -190,
+              "w": 400,
+              "h": 290,
+              "color": "#E2E8F0",
+              "areaRatio": 0.3392
+            },
+            {
+              "id": "r3",
+              "kind": "retail",
+              "name": {
+                "zh": "商业服务带",
+                "en": "Retail & Services"
+              },
+              "x": 0,
+              "y": 100,
+              "w": 900,
+              "h": 90,
+              "color": "#FBEFC9",
+              "areaRatio": 0.2368
+            }
+          ],
+          "pois": [
+            {
+              "id": "info-checkin",
+              "category": "info",
+              "x": -400,
+              "y": -160,
+              "name": {
+                "zh": "问询台",
+                "en": "Information"
+              },
+              "tall": true
+            },
+            {
+              "id": "wc-land",
+              "category": "toilet",
+              "x": -400,
+              "y": -60,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true
+            },
+            {
+              "id": "charge-land",
+              "category": "charge",
+              "x": -300,
+              "y": -150,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true
+            },
+            {
+              "id": "cvs-land",
+              "category": "shop",
+              "x": -370,
+              "y": 145,
+              "name": {
+                "zh": "便利店",
+                "en": "Convenience"
+              },
+              "tall": true
+            },
+            {
+              "id": "luckin-land",
+              "category": "drink",
+              "x": -270,
+              "y": 145,
+              "name": {
+                "zh": "瑞幸咖啡",
+                "en": "luckin coffee"
+              },
+              "tall": true
+            },
+            {
+              "id": "food-land",
+              "category": "food",
+              "x": -170,
+              "y": 145,
+              "name": {
+                "zh": "安检前快餐",
+                "en": "Pre-security Food"
+              },
+              "tall": true
+            },
+            {
+              "id": "tax-refund",
+              "category": "tax",
+              "x": 75,
+              "y": -110,
+              "name": {
+                "zh": "空侧退税点",
+                "en": "Tax Refund (Airside)"
+              },
+              "tall": true
+            },
+            {
+              "id": "cdf1",
+              "category": "shop",
+              "x": 130,
+              "y": 145,
+              "name": {
+                "zh": "中免免税店",
+                "en": "CDF Duty Free"
+              },
+              "tall": true,
+              "servers": 3
+            },
+            {
+              "id": "cdf2",
+              "category": "shop",
+              "x": 250,
+              "y": 145,
+              "name": {
+                "zh": "免税精品",
+                "en": "Duty-free Boutique"
+              },
+              "tall": true,
+              "servers": 3
+            },
+            {
+              "id": "cdf3",
+              "category": "shop",
+              "x": 350,
+              "y": 145,
+              "name": {
+                "zh": "免税甄选",
+                "en": "Duty-free Selection"
+              },
+              "tall": true,
+              "servers": 3
+            },
+            {
+              "id": "starbucks",
+              "category": "drink",
+              "x": 140,
+              "y": -130,
+              "name": {
+                "zh": "星巴克",
+                "en": "Starbucks"
+              },
+              "tall": true,
+              "servers": 2
+            },
+            {
+              "id": "noodle",
+              "category": "food",
+              "x": 260,
+              "y": -130,
+              "name": {
+                "zh": "本帮面馆",
+                "en": "Noodle House"
+              },
+              "tall": true,
+              "servers": 4
+            },
+            {
+              "id": "bakery",
+              "category": "food",
+              "x": 370,
+              "y": -130,
+              "name": {
+                "zh": "烘焙坊",
+                "en": "Bakery"
+              },
+              "tall": true,
+              "servers": 6
+            },
+            {
+              "id": "wc1",
+              "category": "toilet",
+              "x": 100,
+              "y": -40,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true,
+              "servers": 8
+            },
+            {
+              "id": "wc2",
+              "category": "toilet",
+              "x": 240,
+              "y": -40,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true,
+              "servers": 6
+            },
+            {
+              "id": "wc3",
+              "category": "toilet",
+              "x": 370,
+              "y": -40,
+              "name": {
+                "zh": "洗手间",
+                "en": "Restroom"
+              },
+              "tall": true,
+              "servers": 6
+            },
+            {
+              "id": "charge1",
+              "category": "charge",
+              "x": 160,
+              "y": 35,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true,
+              "servers": 10
+            },
+            {
+              "id": "charge2",
+              "category": "charge",
+              "x": 330,
+              "y": 35,
+              "name": {
+                "zh": "充电桩",
+                "en": "Charging"
+              },
+              "tall": true,
+              "servers": 12
+            },
+            {
+              "id": "charge-gate",
+              "category": "charge",
+              "x": 410,
+              "y": 75,
+              "name": {
+                "zh": "登机口充电",
+                "en": "Gate Charging"
+              },
+              "tall": true,
+              "servers": 10
+            }
+          ],
+          "servicePoints": [
+            {
+              "id": "checkin",
+              "name": {
+                "zh": "值机岛 · 行李托运",
+                "en": "Check-in & Bag Drop"
+              },
+              "x": -270,
+              "y": -190,
+              "lanes": 5,
+              "serviceRatePerHour": 140,
+              "queueX": -278,
+              "queueDir": -1,
+              "color": "#6366F1",
+              "queueModel": "pooled"
+            },
+            {
+              "id": "security",
+              "name": {
+                "zh": "安全检查",
+                "en": "Security Check"
+              },
+              "x": -120,
+              "y": -190,
+              "lanes": 4,
+              "serviceRatePerHour": 220,
+              "queueX": -128,
+              "queueDir": -1,
+              "color": "#F59E0B",
+              "queueModel": "pooled"
+            },
+            {
+              "id": "emig_ego",
+              "name": {
+                "zh": "出境自助边检",
+                "en": "Emigration e-Gate"
+              },
+              "x": 30,
+              "y": -230,
+              "lanes": 4,
+              "serviceRatePerHour": 360,
+              "queueX": 22,
+              "queueDir": -1,
+              "color": "#0EA5E9",
+              "queueModel": "lanes",
+              "mode": "ego"
+            },
+            {
+              "id": "emig_manual",
+              "name": {
+                "zh": "出境人工边检",
+                "en": "Emigration Manual"
+              },
+              "x": 30,
+              "y": -90,
+              "lanes": 2,
+              "serviceRatePerHour": 80,
+              "queueX": 22,
+              "queueDir": -1,
+              "color": "#EF4444",
+              "queueModel": "lanes",
+              "mode": "manual"
+            }
+          ],
+          "decisionPoints": [
+            {
+              "id": "emig_split",
+              "name": {
+                "zh": "出境边检分流点",
+                "en": "Emigration Fork"
+              },
+              "x": -100,
+              "y": -190,
+              "options": [
+                "emig_ego",
+                "emig_manual"
+              ]
+            }
+          ],
+          "gates": [
+            {
+              "no": 101,
+              "prefix": "G",
+              "x": 436,
+              "y": -160
+            },
+            {
+              "no": 102,
+              "prefix": "G",
+              "x": 436,
+              "y": -134
+            },
+            {
+              "no": 103,
+              "prefix": "G",
+              "x": 436,
+              "y": -108
+            },
+            {
+              "no": 104,
+              "prefix": "G",
+              "x": 436,
+              "y": -82
+            },
+            {
+              "no": 105,
+              "prefix": "G",
+              "x": 436,
+              "y": -56
+            },
+            {
+              "no": 106,
+              "prefix": "G",
+              "x": 436,
+              "y": -30
+            },
+            {
+              "no": 107,
+              "prefix": "G",
+              "x": 436,
+              "y": -4
+            },
+            {
+              "no": 108,
+              "prefix": "G",
+              "x": 436,
+              "y": 22
+            },
+            {
+              "no": 109,
+              "prefix": "G",
+              "x": 436,
+              "y": 48
+            },
+            {
+              "no": 110,
+              "prefix": "G",
+              "x": 436,
+              "y": 74
+            },
+            {
+              "no": 111,
+              "prefix": "G",
+              "x": 436,
+              "y": 100
+            },
+            {
+              "no": 112,
+              "prefix": "G",
+              "x": 436,
+              "y": 126
+            }
+          ],
+          "gateRange": {
+            "range": [
+              101,
+              112
+            ],
+            "groups": {
+              "intl_G": [
+                101,
+                102,
+                103,
+                104,
+                105,
+                106,
+                107,
+                108,
+                109,
+                110,
+                111,
+                112
+              ]
+            }
+          },
+          "apmPoint": {
+            "x": 60,
+            "y": 70
+          },
+          "flows": [
+            {
+              "id": "departure",
+              "spawnZoneKind": "checkin",
+              "steps": [
+                {
+                  "servicePointId": "checkin"
+                },
+                {
+                  "servicePointId": "security"
+                },
+                {
+                  "decisionPointId": "emig_split"
+                }
+              ]
+            }
+          ],
+          "flightSchedule": {
+            "enabled": true,
+            "intervalMin": 8,
+            "paxRange": [
+              34,
+              46
+            ],
+            "wave": {
+              "periodMin": 60,
+              "peakMin": 20,
+              "flights": 12
+            }
+          },
+          "bounds": {
+            "minX": -450,
+            "maxX": 450,
+            "minY": -190,
+            "maxY": 190
+          }
+        }
+      }
+    },
+    "S1": {
+      "id": "S1",
+      "name": {
+        "zh": "卫星厅 S1",
+        "en": "Satellite S1"
+      },
+      "cx": 1100,
+      "cy": 300,
+      "w": 680,
+      "h": 300,
+      "footprintSize": [
+        680,
+        300
+      ],
+      "popShare": 0.2,
+      "localOrigin": [
+        1100,
+        300
+      ],
+      "floors": {}
+    },
+    "S2": {
+      "id": "S2",
+      "name": {
+        "zh": "卫星厅 S2",
+        "en": "Satellite S2"
+      },
+      "cx": 1100,
+      "cy": -300,
+      "w": 680,
+      "h": 300,
+      "footprintSize": [
+        680,
+        300
+      ],
+      "popShare": 0.24,
+      "localOrigin": [
+        1100,
+        -300
+      ],
+      "floors": {}
+    }
+  },
+  "terminalOrder": [
+    "T1",
+    "T2",
+    "S1",
+    "S2"
+  ],
+  "apm": {
+    "lines": [
+      [
+        [
+          -475,
+          300
+        ],
+        [
+          760,
+          300
+        ]
+      ],
+      [
+        [
+          -450,
+          -300
+        ],
+        [
+          760,
+          -300
+        ]
+      ]
+    ],
+    "connectsTo": "S2",
+    "oneWayMin": 2.5,
+    "headwayMin": 5
+  },
+  "sim": {
+    "walkerScale": 10000,
+    "flows": [
+      "intl_departure",
+      "domestic_departure",
+      "intl_arrival",
+      "domestic_arrival",
+      "transfer",
+      "apm_transfer"
+    ],
+    "arrivalLevels": [
+      400,
+      800,
+      1400,
+      2200,
+      3200
+    ],
+    "simRate": 3,
+    "serviceRate": {
+      "security_manual": 180,
+      "security_smart": 260,
+      "immigration_manual": 120,
+      "immigration_egate": 300
+    }
+  },
+  "social": {
+    "shards": [
+      "zh-CN",
+      "en-US"
+    ],
+    "messageCooldownSec": 5,
+    "channelKeepMessages": 200,
+    "bubbleTtlSec": 30
+  }
+}
