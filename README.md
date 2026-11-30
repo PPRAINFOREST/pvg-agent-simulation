@@ -213,3 +213,15 @@ RAGFLOW_API_KEY=<ragflow-...> DATASET_ID=<dataset id> \
 
 - B0 compose 三服务 + 健康检查；B1 共享场所数据 + PostGIS 空间落库 / 检索；B2 注册 / JWT；B3 仿真移植（11 测试）；B4 WS 实时（presence/频道/DM/附近 + 仿真下发）；B5 AI 知识库 + 加入网页 / 二维码 + 好友 + 前端切真后端；B6 热点真机总验收（17 项端到端全过、真机安装启动成功）；B7 真 RAGFlow v0.27.2 接入（供应商 / 数据集 / 文档解析，RAGFlow 检索 + DeepSeek 生成，中英 e2e 全过）。
 - 容器日常：`docker compose logs -f api`、`docker compose restart api`、`docker compose down`（加 `-v` 连同数据卷一起清）。
+
+## 许可证
+
+本项目基于 GNU Affero 通用公共许可证第 3 版（AGPL-3.0）发布，完整许可证文本见 [LICENSE](./LICENSE)。
+
+版权所有（C）2026 PPRAINFOREST
+
+根据 AGPL-3.0 条款：
+
+- 任何通过网络使用本服务的用户都有权获取完整源代码
+- 对本项目的修改和衍生代码必须继续以 AGPL-3.0 开放
+- 再分发时需保留原始版权与许可声明
