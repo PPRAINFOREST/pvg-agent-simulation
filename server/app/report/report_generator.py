@@ -64,7 +64,7 @@ def _conclusions(m):
     return out
 
 
-def render_markdown(m, generated_at=None):
+def render_markdown(m, generated_at=None, insight=None):
     meta = m["meta"]
     counts = m["counts"]
     now = generated_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -93,6 +93,14 @@ def render_markdown(m, generated_at=None):
         "",
     ]
     lines += [f"{i}. {c}" for i, c in enumerate(_conclusions(m), 1)]
+
+    if insight:
+        lines += [
+            "",
+            "## 大模型解读（模型生成，内容不可复现，仅代表模型观点）",
+            "",
+            insight,
+        ]
 
     lines += [
         "",
@@ -163,6 +171,64 @@ def render_markdown(m, generated_at=None):
         "1. 本报告全部数字由仿真事件日志与引擎实时状态聚合得到，未引入外部数据。",
         "2. 等待时间为旅客从入队到完成服务的真实计时，当前估算等待为基于服务能力的瞬时推算。",
         "3. 结论由程序依据固定阈值规则生成，仅用于组织语言，不代表对未来走势的预测。",
+    ]
+    if insight:
+        lines.append("4. 大模型解读仅基于上述指标生成，不包含任何新的数字，"
+                     "其文字每次生成可能不同，不作为确定性结论。")
+    lines += [""]
+    return "\n".join(lines)
+
+
+def render_comparison_markdown(results, generated_at=None):
+    """把多个方案的运行结果渲染为横向对比 Markdown。"""
+    now = generated_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = [
+        "# 浦东机场分流仿真多方案对比报告",
+        "",
+        f"- 生成时间：{now}",
+        f"- 对比方案数：{len(results)}",
+        "",
+        "## 一、方案设置",
+        "",
+        "| 方案 | 楼层 | 步数 | 种子 | 到达档位 | 通道覆盖 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in results:
+        cfg = r["config"]
+        cover = "默认" if not cfg.lane_overrides else ", ".join(
+            f"{k}={v}" for k, v in sorted(cfg.lane_overrides.items()))
+        lines.append(f"| {r['label']} | {cfg.floor_id} | {cfg.steps} | "
+                     f"{cfg.seed} | {cfg.arrival_index} | {cover} |")
+
+    lines += [
+        "",
+        "## 二、核心指标对比",
+        "",
+        "等待时间单位为秒，换队率、采纳率与自助占比为百分比。",
+        "",
+        "| 方案 | 完成服务 | 平均等待 | 中位等待 | 九成不超过 | 最大等待 "
+        "| 换队率 | 推荐采纳率 | 自助占比 | 拥堵点（估算等待秒） |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in results:
+        m = r["metrics"]
+        ov = m["wait"]["overall"]
+        ego = m["channels"]["mode_split"].get("ego", {}).get("share", 0.0)
+        bn = m["bottleneck"]
+        bn_txt = f"{bn['sp']}（{bn['estimated_wait_sec']}）" if bn else "无"
+        lines.append(
+            f"| {r['label']} | {m['counts']['services_completed']} | "
+            f"{ov['mean']} | {ov['median']} | {ov['p90']} | {ov['max']} | "
+            f"{_pct(m['jockey']['rate_per_enqueue'])} | "
+            f"{_pct(m['recommendation']['compliance_rate'])} | {_pct(ego)} | "
+            f"{bn_txt} |")
+
+    lines += [
+        "",
+        "## 三、数据口径说明",
+        "",
+        "1. 各方案在独立引擎上运行，全部数字来自事件日志与实时状态，未引入外部数据。",
+        "2. 方案之间仅在设置表列出的参数上不同，其余条件保持一致。",
         "",
     ]
     return "\n".join(lines)

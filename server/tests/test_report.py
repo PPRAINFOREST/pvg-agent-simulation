@@ -90,3 +90,29 @@ def test_markdown_contains_metrics(l2, sim):
     assert str(m["counts"]["spawned"]) in md
     assert "L2" in md
     assert "2026-01-01" in md
+
+
+def test_markdown_with_insight(l2, sim):
+    e = make_engine(l2, sim, steps=200)
+    md = render_markdown(collect_metrics(e), insight="模型观点文本")
+    assert "大模型解读" in md and "模型观点文本" in md
+    assert "不作为确定性结论" in md
+
+
+def test_llm_insight_paths(l2, sim, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from app.report import llm_insight
+    from app.agent.llm_provider import LLMUnavailable
+
+    async def boom(messages, **kw):
+        raise LLMUnavailable("no key")
+
+    async def ok(messages, **kw):
+        return SimpleNamespace(content="模型解读")
+
+    monkeypatch.setattr(llm_insight, "chat_with_failover", boom)
+    assert asyncio.run(llm_insight.generate_insight({})) is None
+
+    monkeypatch.setattr(llm_insight, "chat_with_failover", ok)
+    assert asyncio.run(llm_insight.generate_insight({})) == "模型解读"

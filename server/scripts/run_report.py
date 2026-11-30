@@ -12,9 +12,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from app.report import collect_metrics, render_markdown
-from app.sim.engine import SimEngine
-from app.venues.venue_store import load_venue
+from app.report.runner import RunConfig, run_single
 
 
 def parse_args():
@@ -31,22 +29,15 @@ def parse_args():
 
 def main():
     args = parse_args()
-    venue = load_venue()
-    floor = venue["terminals"]["T2"]["floors"][args.floor]
-    sim = venue["sim"]
-
-    engine = SimEngine(
-        floor, sim,
+    cfg = RunConfig(
+        floor_id=args.floor,
+        steps=args.steps,
+        seed=args.seed,
         population_scale=args.population_scale,
         floor_share=args.floor_share,
         arrival_index=args.arrival_index,
-        seed=args.seed,
     )
-    for _ in range(args.steps):
-        engine.step()
-
-    metrics = collect_metrics(engine, seed=args.seed)
-    markdown = render_markdown(metrics)
+    result = run_single(cfg)
 
     if args.output:
         out_path = pathlib.Path(args.output)
@@ -55,11 +46,12 @@ def main():
                     / "app" / "data" / "reports"
                     / f"eval_{args.floor}_seed{args.seed}.md")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(markdown, encoding="utf-8")
+    out_path.write_text(result["markdown"], encoding="utf-8")
 
+    bn = result["metrics"]["bottleneck"]
     print("报告已生成：", out_path)
-    print("完成服务人次：", metrics["counts"]["services_completed"],
-          " 拥堵点：", metrics["bottleneck"]["sp"] if metrics["bottleneck"] else "无")
+    print("完成服务人次：", result["metrics"]["counts"]["services_completed"],
+          " 拥堵点：", bn["sp"] if bn else "无")
 
 
 if __name__ == "__main__":

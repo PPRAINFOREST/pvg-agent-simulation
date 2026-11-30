@@ -25,6 +25,7 @@ from app.join.router import router as join_router
 from app.friends.router import router as friends_router
 from app.spatial.router import router as spatial_router
 from app.venues.router import router as venues_router
+from app.report.router import router as report_router
 
 DATABASE_URL = settings.database_url
 REDIS_URL = settings.redis_url
@@ -65,6 +66,7 @@ app.include_router(ai_router)
 app.include_router(agent_router)
 app.include_router(join_router)
 app.include_router(friends_router)
+app.include_router(report_router)
 
 
 @app.get("/health")
