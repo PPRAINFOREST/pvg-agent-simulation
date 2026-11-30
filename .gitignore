@@ -17,8 +17,9 @@ __pycache__/
 *.key
 *.pem
 
-# 运行日志
+# 运行日志与报告产物
 server/app/data/logs/
+server/app/data/reports/
 *.log
 
 # 强化学习训练相关，不提交
