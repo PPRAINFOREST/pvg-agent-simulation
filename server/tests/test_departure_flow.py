@@ -147,6 +147,11 @@ def test_peak_manual_overload_but_ego_fast(l3, sim):
     peak_floor["flightSchedule"].pop("wave", None)
     peak_floor["flightSchedule"]["intervalMin"] = 3
     peak_floor["flightSchedule"]["paxRange"] = [44, 44]
+    # 该用例验证人工通道持续过载，显式固定为 2 条 lane，与下方 manual_lanes 假设一致。
+    # venue 默认已按高人流把人工边检标定为 4 条，这里在副本里改回 2 条，不隐式依赖默认配置。
+    for sp in peak_floor["servicePoints"]:
+        if sp.get("id") == "emig_manual":
+            sp["lanes"] = 2
     eng = _engine(peak_floor, sim, seed=2)
     _, _, peak, mwait, ewait = _drain(eng, 2400)
     assert len(mwait) > 50 and len(ewait) > 50

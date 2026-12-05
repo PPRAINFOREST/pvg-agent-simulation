@@ -69,3 +69,12 @@ async def route(c: Conn, msg: dict) -> None:
     elif t == "presence.query":
         await hub.send(c.uid, {"type": "presence.human",
                                "payload": {"users": hub.nearby_humans(c)}})
+    elif t == "focus.query":
+        try:
+            walker_id = int(p.get("walker_id", 0))
+        except (TypeError, ValueError):
+            walker_id = 0
+        detail = env_service.focus_detail(c.floor or "", walker_id)
+        await hub.send(c.uid, {"type": "focus.detail",
+                               "payload": {"walker_id": walker_id,
+                                           "detail": detail}})

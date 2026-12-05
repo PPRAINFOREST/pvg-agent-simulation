@@ -22,5 +22,17 @@ class Settings(BaseSettings):
     deepseek_base: str = "https://api.deepseek.com/v1"
     deepseek_model: str = "deepseek-chat"
 
+    # 焦点旅客运行时大模型（参考 MiroFish 思路，实时场景改造）
+    enable_focus_llm: bool = True       # 测试环境关闭走纯规则，正式环境开启
+    focus_count: int = 10               # 每层常驻焦点目标数
+    focus_semaphore: int = 8            # 在飞模型请求并发上限（对齐 ChatECNU 额度）
+    focus_timeout: float = 8.0          # 单次调用超时秒数，超时回退规则
+
+    # ChatECNU（OpenAI 兼容，校内免费额度）
+    chatecnu_api_key: str = ""
+    chatecnu_base: str = "https://chat.ecnu.edu.cn/open/api/v1"
+    chatecnu_plus_model: str = "ecnu-plus"
+    chatecnu_max_model: str = "ecnu-max"
+
 
 settings = Settings()

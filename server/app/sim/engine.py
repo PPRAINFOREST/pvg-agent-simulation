@@ -6,11 +6,14 @@
 - 背景漫游者：填满剩余名额，flow 多了就少、flow 离场就补，保证总数恒定。
 - 排队：lane 独立（queueModel=lanes，边检）或池化 FCFS（pooled，海关/柜台）。
 """
+import math
 import random
 
 from app.sim.rng import RNG
 from app.sim.types import Walker, QUEUE_SPACING
 from app.sim.flights import split_urgency
+from app.agent import focus_contract as fc
+from app.core.config import settings
 from app.abm import (
     PersonaFactory, EventLogger, jsq_recommend, choose_channel,
     choose_channel_explained, choose_initial_lane, maybe_jockey,
@@ -19,11 +22,14 @@ from app.abm import errands as er
 
 # 边检后自由活动（路径绕行）的旅客状态
 ERRAND_PHASES = ("errandDecide", "toErrand", "errandDwell", "toVertical", "verticalWait")
+# 焦点旅客等待模型期间的挂起状态（低速原地，不进入正常流程）
+AWAIT_PHASES = ("awaitChannel", "awaitErrand")
 
 
 class SimEngine:
     def __init__(self, floor, sim, population_scale=120, floor_share=0.55,
-                 arrival_index=2, seed=None, events_path=None, persona_profile=None):
+                 arrival_index=2, seed=None, events_path=None, persona_profile=None,
+                 enable_focus_llm=None):
         self.floor = floor
         self.sim = sim
         self.population_scale = population_scale
@@ -42,6 +48,13 @@ class SimEngine:
         self.rng = RNG(seed)
         self.abm_rng = random.Random(None if seed is None else seed + 7717)
         self.tick = 0
+
+        # 焦点旅客运行时大模型开关：默认取全局配置，测试可显式关闭走纯规则。
+        self.enable_focus_llm = (
+            settings.enable_focus_llm if enable_focus_llm is None else enable_focus_llm
+        )
+        self.focus_target = settings.focus_count
+        self.pending_focus: list[fc.FocusRequest] = []
 
         # ABM：人格工厂 + 客观量表 + 事件日志
         self.factory = PersonaFactory(persona_profile, self.abm_rng)
@@ -156,7 +169,31 @@ class SimEngine:
         self.events.log("spawn", walker_id=w.id, archetype=persona.archetype,
                         app_use=persona.app_use, ego_eligible=persona.ego_eligible,
                         departure=w.departure, flow=f["id"])
+        self._maybe_assign_focus(w)
         self.aim_at_current_step(w, f["steps"][0])
+
+    def _focus_count(self):
+        return sum(1 for w in self.walkers if w.is_focus)
+
+    def _maybe_assign_focus(self, w):
+        """动态补位：常驻焦点有空缺时，把新 flow 旅客标记为焦点。
+
+        只标记 flow/flight 旅客，背景漫游者不标；低谷 flow 不足时允许短暂补不上，
+        等下一个 flow 旅客出生再补。
+        """
+        if not self.enable_focus_llm:
+            return
+        if self._focus_count() >= self.focus_target:
+            return
+        w.is_focus = True
+        self._record_focus(w, "成为焦点旅客，关键决策将由大模型介入")
+        self.events.log("focus_assign", walker_id=w.id, archetype=w.archetype)
+
+    def _record_focus(self, w, text):
+        """追加一条焦点经历，限长 20，超出丢弃最旧的。"""
+        w.focus_history.append({"tick": self.tick, "text": text})
+        if len(w.focus_history) > 20:
+            del w.focus_history[:len(w.focus_history) - 20]
 
     # ------------------------------------------------------------------
     def _move_all(self):
@@ -203,6 +240,9 @@ class SimEngine:
             w.phase = "toQueue"
 
     def _move_flow(self, w):
+        if w.phase in AWAIT_PHASES:
+            self._move_await(w)
+            return
         if w.phase in ERRAND_PHASES:
             self._move_errand(w)
             return
@@ -248,6 +288,14 @@ class SimEngine:
     def _arrived(self, w):
         return abs(w.tx - w.x) < 3 and abs(w.ty - w.y) < 3
 
+    def _move_await(self, w):
+        """等待模型期间原地停留，位置不漂移。
+
+        旅客的流程推进完全由 apply_focus_decision 或 fallback_focus_decision 触发，
+        这里不改目标、不走路，避免在等待期间误入正常移动逻辑。
+        """
+        return
+
     def _walk(self, w, dist):
         dx = w.tx - w.x
         dy = w.ty - w.y
@@ -266,33 +314,19 @@ class SimEngine:
             plan_board = getattr(w, "plan_board_tick", None)
             if plan_board is not None:
                 w.persona.urgency = split_urgency(self.tick, plan_board)
-            channels = []
-            for sid in dp["options"]:
-                sp = self.sp_by_id[sid]
-                channels.append({
-                    "id": sid, "mode": sp.get("mode"),
-                    "queue_len": self._sp_queue_len(sid),
-                    "lanes": sp.get("lanes", 1),
-                    "service_sec": self._service_sec(sp),
-                })
-            rec = jsq_recommend(channels)
-            chosen, trace = choose_channel_explained(
-                w.persona, channels, rec, self.weight_kw, self.abm_rng)
-            w.chosen_sp = chosen
-            trace["tick"] = self.tick
-            trace["walker_id"] = w.id
-            self.events.log(
-                "choose_channel", walker_id=w.id, archetype=w.archetype,
-                decision_point=dp["id"], recommendation=rec, chosen=chosen,
-                app_use=w.persona.app_use, compliance=round(w.persona.compliance, 2),
-                waits={c["id"]: round(c["queue_len"] * c["service_sec"] / max(1, c["lanes"]))
-                       for c in channels},
-                trace=trace,
-            )
-            sp = self.sp_by_id[chosen]
-            w.tx = sp.get("queueX", sp["x"])
-            w.ty = sp["y"] + self._lane_hint(w)
-            w.phase = "toQueue"
+            channels = self._build_channels(dp)
+            if w.is_focus and self.enable_focus_llm:
+                # 焦点旅客：挂起等待模型选道，不进入同步规则，结果回来前低速原地。
+                w.decision_seq += 1
+                self.pending_focus.append(
+                    fc.build_channel_request(w, channels, self.tick))
+                w.decision_state = "awaitChannel"
+                w.phase = "awaitChannel"
+                self._record_focus(w, "到达分流点，等待大模型决定走哪条通道")
+                self.events.log("focus_await", walker_id=w.id,
+                                kind=fc.KIND_CHANNEL, decision_seq=w.decision_seq)
+                return
+            self._rule_choose_channel(w, dp, channels)
             return
 
         if w.phase == "toQueue":
@@ -324,6 +358,44 @@ class SimEngine:
             return
         if w.phase == "toExit":
             self._set_exit(w)
+
+    def _build_channels(self, dp):
+        """构造分流点各通道的排队与预计等待快照。"""
+        channels = []
+        for sid in dp["options"]:
+            sp = self.sp_by_id[sid]
+            queue_len = self._sp_queue_len(sid)
+            lanes = sp.get("lanes", 1)
+            service_sec = self._service_sec(sp)
+            channels.append({
+                "id": sid, "mode": sp.get("mode"),
+                "queue_len": queue_len,
+                "lanes": lanes,
+                "service_sec": service_sec,
+                "wait_sec": queue_len * service_sec / max(1, lanes),
+            })
+        return channels
+
+    def _rule_choose_channel(self, w, dp, channels):
+        """规则通道决策（logit 加 JSQ 推荐），普通旅客与焦点回退共用。"""
+        rec = jsq_recommend(channels)
+        chosen, trace = choose_channel_explained(
+            w.persona, channels, rec, self.weight_kw, self.abm_rng)
+        w.chosen_sp = chosen
+        trace["tick"] = self.tick
+        trace["walker_id"] = w.id
+        self.events.log(
+            "choose_channel", walker_id=w.id, archetype=w.archetype,
+            decision_point=dp["id"], recommendation=rec, chosen=chosen,
+            app_use=w.persona.app_use, compliance=round(w.persona.compliance, 2),
+            waits={c["id"]: round(c["queue_len"] * c["service_sec"] / max(1, c["lanes"]))
+                   for c in channels},
+            trace=trace,
+        )
+        sp = self.sp_by_id[chosen]
+        w.tx = sp.get("queueX", sp["x"])
+        w.ty = sp["y"] + self._lane_hint(w)
+        w.phase = "toQueue"
 
     def _sp_queue_len(self, sp_id):
         return sum(1 for w in self.walkers if w.phase == "queue" and w.queued_at == sp_id)
@@ -556,6 +628,21 @@ class SimEngine:
             self._remove(w)
 
     def _errand_decide(self, w):
+        if w.is_focus and self.enable_focus_llm:
+            # 焦点旅客：挂起等待模型决定差事意图，选点与时间可行性在生效时由规则校验。
+            w.decision_seq += 1
+            self.pending_focus.append(
+                fc.build_errand_request(w, fc.KIND_ARRIVAL_ERRAND, self.tick))
+            w.decision_state = "awaitErrand"
+            w.phase = "awaitErrand"
+            self._record_focus(w, "进入自由活动，等待大模型决定是否去办差事")
+            self.events.log("focus_await", walker_id=w.id,
+                            kind=fc.KIND_ARRIVAL_ERRAND, decision_seq=w.decision_seq)
+            return
+        self._rule_errand_decide(w)
+
+    def _rule_errand_decide(self, w):
+        """规则差事决策，普通旅客与焦点回退共用。"""
         trace = er.decide_errand(
             w.persona, w.needs, w.departure, w.x, w.y, w.speed,
             self.pois, (w.exit_x, w.exit_y), w.exit_via, self.abm_rng)
@@ -587,6 +674,133 @@ class SimEngine:
         if w in self.walkers:
             self.events.log("exit", walker_id=w.id, archetype=w.archetype)
             self.walkers.remove(w)
+
+    # ------------------------------------------------------------------
+    # 焦点旅客异步决策接口（由异步运行时调用，方法本身保持同步、快速）
+    # ------------------------------------------------------------------
+    def _walker_by_id(self, walker_id):
+        return next((w for w in self.walkers if w.id == walker_id), None)
+
+    def drain_pending_focus(self):
+        """取走全部待决策请求，交给异步运行时发起模型调用。"""
+        reqs = self.pending_focus
+        self.pending_focus = []
+        return reqs
+
+    def apply_focus_decision(self, walker_id, decision_seq, tool_call):
+        """模型结果返回后生效。旅客不存在、版本号不匹配或已离开等待态都直接丢弃。"""
+        w = self._walker_by_id(walker_id)
+        if w is None:
+            return
+        if decision_seq != w.decision_seq:
+            self.events.log("focus_stale", walker_id=walker_id,
+                            returned_seq=decision_seq, current_seq=w.decision_seq)
+            return
+        if w.phase not in AWAIT_PHASES:
+            return
+        if tool_call.name == "select_channel":
+            self._apply_channel_decision(w, tool_call.arguments)
+        elif tool_call.name == "decide_errand":
+            self._apply_errand_decision(w, tool_call.arguments)
+        else:
+            self.fallback_focus_decision(walker_id, decision_seq)
+
+    def fallback_focus_decision(self, walker_id, decision_seq):
+        """模型超时、失败或返回非法结果：清除挂起，立即按规则重新决策。"""
+        w = self._walker_by_id(walker_id)
+        if w is None:
+            return
+        if decision_seq != w.decision_seq or w.phase not in AWAIT_PHASES:
+            return
+        if w.phase == "awaitChannel":
+            self._fallback_channel(w)
+        else:
+            self._fallback_errand(w)
+
+    def _fallback_channel(self, w):
+        w.decision_state = None
+        step = self._current_step(w)
+        if step is None or not step.get("decisionPointId"):
+            w.phase = "toExit"
+            return
+        dp = self.dp_by_id[step["decisionPointId"]]
+        self._record_focus(w, "大模型未及时返回有效选择，按规则选道")
+        self._rule_choose_channel(w, dp, self._build_channels(dp))
+
+    def _fallback_errand(self, w):
+        w.decision_state = None
+        self._record_focus(w, "大模型未及时返回有效决定，按规则决策")
+        self._rule_errand_decide(w)
+
+    def _apply_channel_decision(self, w, args):
+        channel_id = args.get("channel_id")
+        step = self._current_step(w)
+        if step is None or not step.get("decisionPointId"):
+            self._fallback_channel(w)
+            return
+        dp = self.dp_by_id[step["decisionPointId"]]
+        if channel_id not in dp["options"]:
+            self._fallback_channel(w)
+            return
+        sp = self.sp_by_id[channel_id]
+        if sp.get("mode") == "ego" and not w.persona.ego_eligible:
+            self._fallback_channel(w)
+            return
+        w.chosen_sp = channel_id
+        w.decision_state = None
+        self._record_focus(w, "大模型决定走通道 %s（%s）"
+                           % (channel_id, args.get("reason", "")))
+        self.events.log("focus_decide", walker_id=w.id, kind=fc.KIND_CHANNEL,
+                        chosen=channel_id, reason=args.get("reason"))
+        w.tx = sp.get("queueX", sp["x"])
+        w.ty = sp["y"] + self._lane_hint(w)
+        w.phase = "toQueue"
+
+    def _apply_errand_decision(self, w, args):
+        """到达层差事生效：errand 去办，leave 直接离开。空侧由 FlightEngine 覆写。"""
+        action = args.get("action")
+        if action == "errand":
+            category = args.get("category")
+            if category not in er.NEED_CATEGORIES:
+                self._fallback_errand(w)
+                return
+            poi = er.nearest_poi(category, w.x, w.y, self.pois)
+            if poi is None:
+                self._fallback_errand(w)
+                return
+            dwell = er.sample_dwell_sec(category, self.abm_rng)
+            walk_to = math.hypot(poi["x"] - w.x, poi["y"] - w.y) / max(0.1, w.speed)
+            walk_back = math.hypot(w.exit_x - poi["x"],
+                                   w.exit_y - poi["y"]) / max(0.1, w.speed)
+            total = walk_to + dwell + walk_back
+            dep_after = w.departure + er.DEPARTURE_RATE_PER_SEC * total
+            if dep_after > er.DEPARTURE_SAFE:
+                self._fallback_errand(w)
+                return
+            w.decision_state = None
+            w.errand_cat = category
+            w.errand_poi_id = poi["id"]
+            w.errand_dwell_sec = dwell
+            w.tx = poi["x"] + self.abm_rng.uniform(-5, 5)
+            w.ty = poi["y"] + self.abm_rng.uniform(-5, 5)
+            w.errand_phase = "toErrand"
+            w.phase = "toErrand"
+            self._record_focus(w, "大模型决定去%s（%s）"
+                               % (er.NEED_NAME_ZH[category], args.get("reason", "")))
+            self.events.log("focus_decide", walker_id=w.id,
+                            kind=fc.KIND_ARRIVAL_ERRAND,
+                            action="errand", chosen=category, reason=args.get("reason"))
+            return
+        # action == leave
+        w.decision_state = None
+        self._record_focus(w, "大模型决定直接离开（%s）" % args.get("reason", ""))
+        self.events.log("focus_decide", walker_id=w.id, kind=fc.KIND_ARRIVAL_ERRAND,
+                        action="leave", reason=args.get("reason"))
+        if w.exit_via == "vertical" and self.verticals:
+            self._aim_vertical(w)
+        else:
+            w.errand_phase = None
+            self._set_exit(w)
 
     # ------------------------------------------------------------------
     def service_point_defs(self):

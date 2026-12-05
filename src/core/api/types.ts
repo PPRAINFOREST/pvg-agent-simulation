@@ -79,9 +79,24 @@ export interface NpcDto {
   q?: 0 | 1;         // 1=正在服务点/登机口排队（排队者由队列几何权威渲染，个体点跳过）
   kind?: string;
   archetype?: string;
+  focus?: 0 | 1;      // 1=焦点旅客，关键决策由运行时大模型介入，独立图层渲染
+  awaiting?: 0 | 1;   // 1=正在等待模型返回，原地停留
 }
 export interface QueueStateDto {
   servicePointId: string; length: number; p50: number; p90: number; level: QueueLevel;
+}
+
+// ---- 焦点旅客详情 ----
+export interface FocusHistoryItemDto { tick: number; text: string; }
+export interface FocusDetailDto {
+  walkerId: number;
+  archetype: string;
+  name: I18nName | string;
+  phase: string;
+  awaiting: boolean;
+  departure: number;
+  needs?: Record<string, number> | null;
+  history: FocusHistoryItemDto[];
 }
 
 // ---- AI ----

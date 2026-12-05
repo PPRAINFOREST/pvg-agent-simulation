@@ -10,6 +10,8 @@ import uuid
 
 from app.queue.queue import level_for_wait
 from app.realtime.hub import hub
+from app.agent.focus_runtime import FocusRuntime
+from app.core.config import settings
 from app.sim.engine import SimEngine
 from app.sim.flight_engine import FlightEngine
 from app.venues.venue_store import load_venue
@@ -30,7 +32,7 @@ class EnvService:
         t2 = venue["terminals"]["T2"]["floors"]
         self.sim = venue["sim"]
         # 按楼层持有独立权威引擎；L2 国际到达为现有恒定泊松引擎。
-        self.engine = SimEngine(t2["L2"], self.sim, population_scale=600,
+        self.engine = SimEngine(t2["L2"], self.sim, population_scale=1800,
                                 floor_share=1.0, arrival_index=3)
         self.engines: dict[str, SimEngine] = {"L2": self.engine}
         self.floor_data: dict[str, dict] = {"L2": t2["L2"]}
@@ -41,7 +43,7 @@ class EnvService:
             self.engines["L3"] = FlightEngine(t2["L3"], self.sim, seed=911,
                                               queue_hint="rl")
         else:
-            self.engines["L3"] = SimEngine(t2["L3"], self.sim, population_scale=600,
+            self.engines["L3"] = SimEngine(t2["L3"], self.sim, population_scale=1800,
                                            floor_share=1.0, arrival_index=3)
         self.floor_data["L3"] = t2["L3"]
         self.bubbles: dict[str, dict] = {}
@@ -51,6 +53,9 @@ class EnvService:
         self._choice_log = self._open_choice_log()
         self._errand_log = self._open_errand_log()
         self._hook_choice_log()
+        # 焦点旅客运行时：一个实例、一个全局信号量，两层合计在飞请求不超过并发上限。
+        # 关闭时为 None，引擎在构造参数里也会同步走纯规则。
+        self.focus_runtime = FocusRuntime() if settings.enable_focus_llm else None
 
     def _open_choice_log(self):
         """真机运行时把每位旅客的分流决策意愿（含可解释 trace）逐条落盘，供演示后留档。"""
@@ -84,6 +89,8 @@ class EnvService:
             for fid, eng in self.engines.items():
                 try:
                     eng.step()
+                    if self.focus_runtime is not None:
+                        await self.focus_runtime.pump(eng)
                 except Exception:
                     logger.exception("engine step failed: %s", fid)
             await asyncio.sleep(0.12)
@@ -134,10 +141,32 @@ class EnvService:
                     "kind": w.kind,
                     "q": 1 if w.phase == "queue" else 0,
                     "archetype": getattr(w, "archetype", None),
+                    "focus": 1 if getattr(w, "is_focus", False) else 0,
+                    "awaiting": 1 if w.phase in ("awaitChannel", "awaitErrand") else 0,
                 })
                 if len(out) >= cap:
                     break
         return out
+
+    def focus_detail(self, floor: str, walker_id: int):
+        """点击焦点旅客时返回其经历与当前状态，非焦点或不存在返回 None。"""
+        eng = self.engines.get(floor)
+        if eng is None:
+            return None
+        w = eng._walker_by_id(walker_id)
+        if w is None or not getattr(w, "is_focus", False):
+            return None
+        return {
+            "walker_id": w.id,
+            "archetype": w.archetype,
+            "name": w.persona.name_i18n,
+            "phase": w.phase,
+            "awaiting": w.phase in ("awaitChannel", "awaitErrand"),
+            "departure": round(w.departure, 1),
+            "needs": ({k: round(v, 2) for k, v in w.needs.items()}
+                      if w.needs else None),
+            "history": list(w.focus_history),
+        }
 
     def _zone_density(self, eng: SimEngine, floor: dict) -> list:
         counts = {z["id"]: 0 for z in floor["zones"]}

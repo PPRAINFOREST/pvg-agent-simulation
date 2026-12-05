@@ -13,6 +13,7 @@ import type { OpsController } from './ops-controller';
 import type { OverlayController } from './overlay-controller';
 import type { OnboardController } from './onboard-controller';
 import type { WardrobeController } from './wardrobe-controller';
+import type { FocusCardController } from './focus-card-controller';
 
 export interface CoreServices {
   host: HostPort;
@@ -32,4 +33,5 @@ export interface ShellContext extends CoreServices {
   overlay: OverlayController;
   onboard: OnboardController;
   wardrobe: WardrobeController;
+  focusCard: FocusCardController;
 }

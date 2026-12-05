@@ -51,3 +51,8 @@ class Walker:
     plan_board_tick: int | None = None  # 计划起身前往登机口的时刻
     clearance_type: str | None = None   # 通关类型：ego（自助）/ manual（人工），切片③用
     airside: bool = False               # 是否已通过出境边检进入空侧（L3 出发）
+    # 焦点旅客运行时大模型（常驻固定，模型只在离散决策点介入意图）
+    is_focus: bool = False
+    decision_seq: int = 0               # 单调递增，模型结果不匹配即丢弃，防过期
+    decision_state: str | None = None   # 等待模型期间的挂起状态：awaitChannel / awaitErrand
+    focus_history: list = field(default_factory=list)  # 精简经历，限长 20，作模型上下文

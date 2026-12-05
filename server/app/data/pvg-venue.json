@@ -1073,7 +1073,7 @@
               },
               "x": -270,
               "y": -190,
-              "lanes": 5,
+              "lanes": 10,
               "serviceRatePerHour": 140,
               "queueX": -278,
               "queueDir": -1,
@@ -1088,7 +1088,7 @@
               },
               "x": -120,
               "y": -190,
-              "lanes": 4,
+              "lanes": 6,
               "serviceRatePerHour": 220,
               "queueX": -128,
               "queueDir": -1,
@@ -1119,7 +1119,7 @@
               },
               "x": 30,
               "y": -90,
-              "lanes": 2,
+              "lanes": 4,
               "serviceRatePerHour": 80,
               "queueX": 22,
               "queueDir": -1,
@@ -1264,11 +1264,11 @@
             "enabled": true,
             "intervalMin": 8,
             "paxRange": [
-              34,
-              46
+              60,
+              82
             ],
             "wave": {
-              "periodMin": 60,
+              "periodMin": 40,
               "peakMin": 20,
               "flights": 12
             }

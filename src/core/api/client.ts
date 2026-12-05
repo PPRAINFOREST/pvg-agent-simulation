@@ -2,7 +2,7 @@
 import type {
   VenueMetaDto, FloorGeoDto, PoiDto, RouteDto, ServicePointDto,
   ChannelDto, MessageDto, Page, FriendDto, FriendRequestDto, DmDto, NearbyUserDto, BubbleDto,
-  HeatCellDto, NpcDto, QueueStateDto, AiAskReq, AiAnswerDto,
+  HeatCellDto, NpcDto, QueueStateDto, AiAskReq, AiAnswerDto, FocusDetailDto,
 } from './types';
 
 export interface RealtimeHandlers {
@@ -20,6 +20,7 @@ export interface RealtimeHandlers {
   onDm?(m: DmDto): void;
   onFriendRequest?(req: FriendRequestDto): void;
   onFriendUpdate?(friends: FriendDto[]): void;
+  onFocusDetail?(d: FocusDetailDto): void;
   onError?(code: string, msg: string): void;
 }
 
@@ -39,6 +40,8 @@ export interface RealtimeClient {
   postChannelMessage(channelId: string, body: string): void;
   sendDm(toUser: string, body: string): void;
   queryPresence(cell?: string): void;
+  /** 查询焦点旅客的经历与当前决策（focus.detail 回传）。 */
+  queryFocus(walkerId: number): void;
   disconnect(): void;
 }
 

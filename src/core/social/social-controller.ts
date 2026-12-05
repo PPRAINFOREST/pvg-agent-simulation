@@ -5,7 +5,7 @@ import type { ApiClient } from '../api/client';
 import type { RealtimeHandlers } from '../api/client';
 import type {
   MessageDto, NearbyUserDto, FriendDto, FriendRequestDto, DmDto,
-  NpcDto, HeatCellDto, QueueStateDto,
+  NpcDto, HeatCellDto, QueueStateDto, FocusDetailDto,
 } from '../api/types';
 
 export interface SocialSnapshot {
@@ -37,6 +37,8 @@ export interface SocialControllerOptions {
   onIndividuals?(floor: string, npcs: NpcDto[]): void;
   onHeat?(floor: string, cells: HeatCellDto[]): void;
   onQueue?(q: QueueStateDto): void;
+  /** 焦点旅客详情（→ 详情卡片）。 */
+  onFocusDetail?(d: FocusDetailDto): void;
 }
 
 const KEEP_MESSAGES = 200;
@@ -66,6 +68,7 @@ export class SocialController {
   private readonly onEnvIndividuals: (floor: string, npcs: NpcDto[]) => void;
   private readonly onEnvHeat: (floor: string, cells: HeatCellDto[]) => void;
   private readonly onEnvQueue: (q: QueueStateDto) => void;
+  private readonly onFocusDetail: (d: FocusDetailDto) => void;
 
   constructor(private readonly api: ApiClient, options: SocialControllerOptions = {}) {
     this.shard = options.shard || 'zh-CN';
@@ -78,6 +81,7 @@ export class SocialController {
     this.onEnvIndividuals = options.onIndividuals || (() => {});
     this.onEnvHeat = options.onHeat || (() => {});
     this.onEnvQueue = options.onQueue || (() => {});
+    this.onFocusDetail = options.onFocusDetail || (() => {});
     this.api.setRealtimeHandlers(this.buildHandlers());
     this.cdTimer = setInterval(() => this.tickCooldown(), 1000);
   }
@@ -97,6 +101,7 @@ export class SocialController {
       onIndividuals: (f: string, n: NpcDto[]) => this.onEnvIndividuals(f, n),
       onHeat: (f: string, c: HeatCellDto[]) => this.onEnvHeat(f, c),
       onQueue: (q: QueueStateDto) => this.onEnvQueue(q),
+      onFocusDetail: (d: FocusDetailDto) => this.onFocusDetail(d),
       onFriendRequest: (req: FriendRequestDto) => {
         if (!this.friendRequests.some((r) => r.requestId === req.requestId)) {
           this.friendRequests.push(req);

@@ -16,6 +16,7 @@ import { OpsController } from './ops-controller';
 import { OverlayController } from './overlay-controller';
 import { OnboardController } from './onboard-controller';
 import { WardrobeController } from './wardrobe-controller';
+import { FocusCardController } from './focus-card-controller';
 import type { ShellContext } from './types';
 import { toast } from './toast';
 import { $$ } from './dom';
@@ -97,7 +98,7 @@ export async function createApp(host: HostPort, venue: VenueConfig): Promise<voi
     social: null as never, map: null as never,
     rail: null as never, topbar: null as never, side: null as never,
     ops: null as never, overlay: null as never, onboard: null as never,
-    wardrobe: null as never,
+    wardrobe: null as never, focusCard: null as never,
   } as ShellContext;
 
   const social = new SocialController(api, {
@@ -121,6 +122,7 @@ export async function createApp(host: HostPort, venue: VenueConfig): Promise<voi
     onIndividuals: (f, n) => ctx.map?.consumeIndividuals(f, n),
     onHeat: (f, c) => ctx.map?.consumeHeat(f, c),
     onQueue: (q) => ctx.map?.consumeQueue(q),
+    onFocusDetail: (d) => ctx.focusCard?.show(d),
   });
   let map: MapController;
   try {
@@ -142,8 +144,10 @@ export async function createApp(host: HostPort, venue: VenueConfig): Promise<voi
   const overlay = new OverlayController(ctx);
   const onboard = new OnboardController(ctx);
   const wardrobe = new WardrobeController(ctx);
+  const focusCard = new FocusCardController(ctx);
   ctx.rail = rail; ctx.topbar = topbar; ctx.side = side;
-  ctx.ops = ops; ctx.overlay = overlay; ctx.onboard = onboard; ctx.wardrobe = wardrobe;
+  ctx.ops = ops; ctx.overlay = overlay; ctx.onboard = onboard;
+  ctx.wardrobe = wardrobe; ctx.focusCard = focusCard;
 
   ai.onChange = () => side.drawAi();
 
@@ -214,6 +218,11 @@ export async function createApp(host: HostPort, venue: VenueConfig): Promise<voi
   document.getElementById('fpClose')?.addEventListener('click', hideFloorPick);
 
   map.map.on('click', (e) => {
+    const focusId = map.pickFocusAt(e.point);
+    if (focusId != null) {
+      api.realtime.queryFocus(focusId);
+      return; // 命中焦点旅客只看详情，不触发放置"我"
+    }
     if (placing) {
       placing = false;
       locate?.classList.remove('armed');

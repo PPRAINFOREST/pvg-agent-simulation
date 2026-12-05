@@ -13,18 +13,25 @@
 from __future__ import annotations
 
 import logging
+import math
 import random
 
 from app.sim import flights as F
-from app.sim.engine import SimEngine
+from app.sim.engine import SimEngine, AWAIT_PHASES
 from app.sim.flights import (
     TICK_PER_MIN, AHEAD_OPEN_MIN, BOARD_OPEN_MIN,
     Flight, PaxPlan, sample_ahead_min, sample_board_ahead_min,
     sample_nationality_clearance, split_urgency,
 )
 from app.sim.rng import RNG
+from app.agent import focus_contract as fc
+from app.core.config import settings
 from app.abm import PersonaFactory, EventLogger, errands as er
-from app.rl.policy import load_policy, HYBRID_RULE_MIN
+try:  # RL 策略模块未随仓库分发时静默降级，queue_hint=rl 自动走规则，演示不因缺模块崩溃
+    from app.rl.policy import load_policy, HYBRID_RULE_MIN
+except ImportError:
+    load_policy = None
+    HYBRID_RULE_MIN = 0.0
 
 logger = logging.getLogger("sim.flight")
 
@@ -33,6 +40,9 @@ RETAIN_TICKS = 60
 
 # 一个登机口同时只服务一个航班，机位需在登机结束后释放；预建窗口须覆盖最长提前到达。
 HORIZON_MIN = AHEAD_OPEN_MIN + 10
+
+# 空侧差事排队的 x 下限：长队在该线以东蛇形折叠，不越过出境边检分界线。
+QUEUE_X_FLOOR = 18.0
 
 
 class FlightEngine(SimEngine):
@@ -46,7 +56,8 @@ class FlightEngine(SimEngine):
         #        分钟的旅客由离线训练好的分层 Dueling DDQN 编排行程，更充裕的走带信息规则；
         #        模型缺失或前向异常时静默回退规则，演示永不因 RL 崩溃。
         self.queue_hint = queue_hint
-        self.errand_policy = load_policy() if queue_hint == "rl" else None
+        self.errand_policy = (
+            load_policy() if queue_hint == "rl" and load_policy is not None else None)
         self.floor = floor
         self.sim = sim
         self.zones = floor.get("zones", [])
@@ -113,6 +124,10 @@ class FlightEngine(SimEngine):
         self.jockey_cost = self.obj.get("jockeySwitchCostSec", 10)
         self.jockey_recheck = self.obj.get("jockeyRecheckSec", 12)
         self.events = EventLogger(None)
+        # 焦点旅客运行时大模型：FlightEngine 不调用基类 __init__，这里同口径初始化。
+        self.enable_focus_llm = settings.enable_focus_llm
+        self.focus_target = settings.focus_count
+        self.pending_focus: list = []
 
     # ------------------------------------------------------------------
     def step(self):
@@ -232,6 +247,7 @@ class FlightEngine(SimEngine):
                         flight=fl.flight_id, gate=fl.gate_id,
                         clearance=plan.clearance_type, nationality=plan.nationality,
                         app_use=persona.app_use, ego_eligible=persona.ego_eligible)
+        self._maybe_assign_focus(w)
         self.aim_at_current_step(w, flow["steps"][0])
 
     # ------------------------------------------------------------------
@@ -261,6 +277,10 @@ class FlightEngine(SimEngine):
                                 poi=w.errand_poi_id, phase=w.phase,
                                 departure=round(w.departure, 1))
             self._enqueue_gate(w)
+            return
+        if w.phase in AWAIT_PHASES:
+            # 等待模型期间原地停留；登机硬中断已在上面优先处理，不会被等待卡住。
+            self._move_await(w)
             return
         if w.phase == "waiting":
             self._airside_wait(w, rate)
@@ -404,11 +424,19 @@ class FlightEngine(SimEngine):
             in_service = [w for w in self.walkers
                           if w.phase == "errandService" and w.queued_at == pid]
             col_span = min(6.0, 150.0 / servers)
-            # 排队位置：朝西纵深排列，横向按 server 列散开
+            # 排队位置：朝西纵深、横向按 server 列散开；纵深到边检线后蛇形折叠，
+            # 沿 y 双向展开，长队始终留在空侧，不越过出境边检分界线。
+            max_depth = max(1, int((poi["x"] - QUEUE_X_FLOOR) / 4.2))
+            per_row = servers * max_depth
+            row_w = servers * col_span + 6.0
             for i, w in enumerate(qd):
-                depth, col = divmod(i, servers)
+                row, rem = divmod(i, per_row)
+                depth, col = divmod(rem, servers)
                 w.tx = poi["x"] - 4.2 * (depth + 1)
-                w.ty = poi["y"] + (col - (servers - 1) / 2) * col_span
+                y_base = poi["y"] + (col - (servers - 1) / 2) * col_span
+                direction = 1.0 if row % 2 == 0 else -1.0
+                magnitude = row // 2 if row % 2 == 0 else (row + 1) // 2
+                w.ty = y_base + direction * magnitude * row_w
             free = servers - len(in_service)
             for w in qd[:max(0, free)]:
                 self._start_poi_service(w, poi)
@@ -458,6 +486,17 @@ class FlightEngine(SimEngine):
             w.dwell = max(1, w.plan_board_tick - self.tick)
             w.tx, w.ty = self._airside_point(w)
             return
+        # 焦点旅客：挂起等待模型决定空侧差事意图，不进入规则评估，结果回来前原地等待。
+        if w.is_focus and self.enable_focus_llm:
+            w.decision_seq += 1
+            self.pending_focus.append(
+                fc.build_errand_request(w, fc.KIND_AIRSIDE_ERRAND, self.tick))
+            w.decision_state = "awaitErrand"
+            w.phase = "awaitErrand"
+            self._record_focus(w, "候机评估，等待大模型决定是否去办差事")
+            self.events.log("focus_await", walker_id=w.id,
+                            kind=fc.KIND_AIRSIDE_ERRAND, decision_seq=w.decision_seq)
+            return
         # 评估间隔到期：决定要不要去做一件差事
         if self.queue_hint == "random":
             wait_hint, choose_mode = None, "random"
@@ -472,6 +511,10 @@ class FlightEngine(SimEngine):
         self.events.log("airside_errand_decide", walker_id=w.id,
                         archetype=w.archetype, flight=w.flight_id,
                         gate=w.gate_id, action=trace["action"], trace=trace)
+        self._apply_airside_trace(w, trace)
+
+    def _apply_airside_trace(self, w, trace):
+        """规则空侧决策生效，普通评估与焦点回退共用。"""
         if trace["action"] == "errand":
             poi = next(p for p in self.airside_pois
                        if p.get("id") == trace["chosen_poi_id"])
@@ -525,6 +568,74 @@ class FlightEngine(SimEngine):
         w.dwell = max(1, int(round(self.errand_rng.uniform(*span_sec) / rate)))
         if abs(w.tx - w.x) < 3 and abs(w.ty - w.y) < 3:
             w.tx, w.ty = self._airside_point(w)
+
+    def _fallback_errand(self, w):
+        """空侧回退：清除挂起，直接走规则空侧决策并生效。"""
+        w.decision_state = None
+        self._record_focus(w, "大模型未及时返回有效决定，按规则决策")
+        if self.queue_hint == "random":
+            wait_hint, choose_mode = None, "random"
+        elif self.queue_hint == "none":
+            wait_hint, choose_mode = None, "greedy"
+        else:
+            wait_hint, choose_mode = self._poi_wait_hints(), "greedy"
+        trace = self._decide_airside(w, wait_hint, choose_mode)
+        self._apply_airside_trace(w, trace)
+
+    def _apply_errand_decision(self, w, args):
+        """空侧差事生效：errand 去办，wait 继续候机。"""
+        action = args.get("action")
+        if action != "errand":
+            w.decision_state = None
+            self._record_focus(w, "大模型决定继续候机（%s）" % args.get("reason", ""))
+            self.events.log("focus_decide", walker_id=w.id,
+                            kind=fc.KIND_AIRSIDE_ERRAND,
+                            action="wait", reason=args.get("reason"))
+            self._reschedule_airside_decide(w, er.AIRSIDE_REEVAL_SEC)
+            return
+        category = args.get("category")
+        if category not in er.NEED_CATEGORIES:
+            self._fallback_errand(w)
+            return
+        # 规则负责选点与时间校验，点位不可达或时间不够则整体回退。
+        trace = self._rule_trace_for_category(w, category)
+        if trace is None:
+            self._fallback_errand(w)
+            return
+        w.decision_state = None
+        self._record_focus(w, "大模型决定去%s（%s）"
+                           % (er.NEED_NAME_ZH[category], args.get("reason", "")))
+        self.events.log("focus_decide", walker_id=w.id,
+                        kind=fc.KIND_AIRSIDE_ERRAND,
+                        action="errand", chosen=category, reason=args.get("reason"))
+        self._apply_airside_trace(w, trace)
+
+    def _rule_trace_for_category(self, w, category):
+        """按规则就近选空侧 POI 并做三阶段时间校验，返回可生效 trace，不可行返回 None。"""
+        gate_xy = (w.gate_x, w.gate_y)
+        poi = er.nearest_poi_on_route(
+            category, w.x, w.y, gate_xy, self.airside_pois)
+        if poi is None:
+            return None
+        pc = poi.get("category", category)
+        mid = er.timing_mid(pc)
+        walk_to = math.hypot(poi["x"] - w.x, poi["y"] - w.y) / max(0.1, w.speed)
+        walk_gate = math.hypot(gate_xy[0] - poi["x"],
+                               gate_xy[1] - poi["y"]) / max(0.1, w.speed)
+        total = walk_to + mid["pre"] + mid["service"] + mid["post"] + walk_gate
+        dep_after = w.departure + er.DEPARTURE_RATE_PER_SEC * total
+        if dep_after > er.DEPARTURE_SAFE:
+            return None
+        timing = er.sample_errand_timing(pc, self.errand_rng)
+        return {
+            "action": "errand",
+            "chosen_category": category,
+            "chosen_poi_id": poi["id"],
+            "pre_sec": timing["pre"],
+            "service_sec": timing["service"],
+            "post_sec": timing["post"],
+            "dwell_sec": round(timing["pre"] + timing["service"] + timing["post"], 1),
+        }
 
     def _finish_airside_errand(self, w):
         """一件差事做完：需求清零，回候机厅继续等/继续评估，时间够还能连做下一件。"""

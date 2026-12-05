@@ -18,10 +18,11 @@ export type { MapView };
 const QC: Record<string, string> = { green: '#22C55E', amber: '#F59E0B', red: '#EF4444' };
 const SHOP_CATS = ['drink', 'food', 'shop'];
 const OV_IDS = ['ovB-fill', 'ovB-line', 'ovApm-l', 'ov-heat'];
-const FLOOR_IDS = ['z-fill', 'z-line', 'q-fill', 'q-line', 'caro-l', 'pf-fill', 'pf-line', 'p3d', 't2-heat', 'npc-c', 'npc-qc', 'route-l'];
+const FLOOR_IDS = ['z-fill', 'z-line', 'q-fill', 'q-line', 'caro-l', 'pf-fill', 'pf-line', 'p3d', 't2-heat', 'npc-c', 'npc-qc', 'focus-halo', 'focus-core', 'route-l'];
 
 const GATE_CROWD_COLOR = '#6D28D9'; // 登机口长龙：靛紫，区别于陆侧通道
 const FLOW_COLOR = '#5B6B86';       // 流动背景点：灰蓝
+const FOCUS_COLOR = '#06B6D4';      // 焦点旅客：亮青，独立图层加脉冲光环
 
 export interface MapControllerOptions {
   container: string;
@@ -112,7 +113,8 @@ export class MapController implements MapEngine {
     // 切换楼层立即清空别层动态缓冲，避免首帧残留
     this.wsNpc = []; this.wsHeat = []; this.wsQueue = {};
     const emptyFc = { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;
-    this.setData('npc', emptyFc); this.setData('qc', emptyFc); this.setData('heat', emptyFc);
+    this.setData('npc', emptyFc); this.setData('qc', emptyFc);
+    this.setData('focus', emptyFc); this.setData('heat', emptyFc);
     this.clearNpcFruit();
     this.updateOpsPanel();
     this.renderFloor();
@@ -192,7 +194,8 @@ export class MapController implements MapEngine {
       return;
     }
     // T2 楼层：纯消费后端权威 env，不跑本地仿真
-    if (this.frame % 3 === 0) this.renderWsNpc();
+    if (this.frame % 3 === 0) { this.renderWsNpc(); this.renderFocus(); }
+    this.updateFocusPulse();
     if (this.frame % 12 === 0) this.renderWsHeat();
     if (this.frame % 6 === 0) { this.renderWsQueue(); this.renderQueueCrowd(); }
   }
@@ -363,13 +366,39 @@ export class MapController implements MapEngine {
     const A = this.floorAnchor();
     const feats: GeoJSON.Feature<GeoJSON.Point>[] = [];
     for (const n of this.wsNpc) {
-      if (n.q === 1) continue; // 排队者交给长队层
+      if (n.q === 1 || n.focus === 1) continue; // 排队者交给长队层，焦点旅客交给独立图层
       for (const [cx, cy] of clusterPoints(n.x, n.y, n.id, 2.4)) {
         feats.push({ type: 'Feature', properties: { c: FLOW_COLOR },
           geometry: { type: 'Point', coordinates: this.projector.ll(cx, cy, A) } });
       }
     }
     this.setData('npc', { type: 'FeatureCollection', features: feats } as GeoJSON.FeatureCollection);
+  }
+
+  /**
+   * 焦点旅客独立图层：亮青核心点加脉冲光环，点击可看经历与决策。
+   * 不做 cluster 放大，每个焦点就是一个点，位置与后端权威坐标一致。
+   */
+  private renderFocus(): void {
+    const A = this.floorAnchor();
+    const feats: GeoJSON.Feature<GeoJSON.Point>[] = [];
+    for (const n of this.wsNpc) {
+      if (n.focus !== 1) continue;
+      feats.push({ type: 'Feature', properties: { id: n.id, awaiting: n.awaiting === 1 ? 1 : 0 },
+        geometry: { type: 'Point', coordinates: this.projector.ll(n.x, n.y, A) } });
+    }
+    this.setData('focus', { type: 'FeatureCollection', features: feats } as GeoJSON.FeatureCollection);
+  }
+
+  /** 脉冲光环呼吸：半径与描边透明度随帧周期变化，等待决策的旅客节奏更快。 */
+  private updateFocusPulse(): void {
+    const halo = this.map.getLayer('focus-halo');
+    if (!halo) return;
+    const period = 48; // 约 2.4 秒一个呼吸周期
+    const phase = (this.frame % period) / period * Math.PI * 2;
+    const pulse = (Math.sin(phase) + 1) / 2; // 0..1
+    this.map.setPaintProperty('focus-halo', 'circle-radius', 8 + pulse * 8);
+    this.map.setPaintProperty('focus-halo', 'circle-stroke-opacity', 0.65 - pulse * 0.45);
   }
 
   /**
@@ -525,6 +554,7 @@ export class MapController implements MapEngine {
       paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': .82, 'fill-extrusion-base': 0 } });
     map.addSource('npc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addSource('qc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addSource('focus', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addSource('heat', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     this.ensureDynLayers();
     map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -557,6 +587,18 @@ export class MapController implements MapEngine {
         'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(56,189,248,0)', .18, 'rgba(56,189,248,.3)', .45, 'rgba(245,158,11,.55)', .75, 'rgba(239,68,68,.7)'],
         'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 15.2, .9, 16.2, .45, 17, .28] } }, 'npc-c');
       } catch (e) { console.warn('t2-heat layer error:', e); }
+    }
+    if (map.getLayer('t2-heat') && !map.getLayer('focus-halo')) {
+      try {
+        map.addLayer({ id: 'focus-halo', type: 'circle', source: 'focus', layout: { visibility: vis }, paint: {
+          'circle-radius': 9, 'circle-color': FOCUS_COLOR, 'circle-opacity': 0,
+          'circle-stroke-color': FOCUS_COLOR, 'circle-stroke-width': 1.8,
+          'circle-stroke-opacity': .6 } });
+        map.addLayer({ id: 'focus-core', type: 'circle', source: 'focus', layout: { visibility: vis }, paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 4, 17, 7],
+          'circle-color': FOCUS_COLOR, 'circle-stroke-color': '#FFFFFF',
+          'circle-stroke-width': 1.2, 'circle-opacity': 1 } });
+      } catch (e) { console.warn('focus layer error:', e); }
     }
   }
 
@@ -608,6 +650,14 @@ export class MapController implements MapEngine {
   /** 底图点击（引擎无关，回传经纬度）。 */
   onMapClick(handler: (lng: number, lat: number) => void): void {
     this.map.on('click', (e) => handler(e.lngLat.lng, e.lngLat.lat));
+  }
+  /** 点击拾取：命中焦点核心点返回其 walker id，否则返回 null。 */
+  pickFocusAt(point: maplibregl.Point): number | null {
+    if (this.view !== 't2') return null;
+    const feats = this.map.queryRenderedFeatures(point, { layers: ['focus-core'] });
+    if (!feats.length) return null;
+    const id = feats[0].properties?.id;
+    return id != null ? Number(id) : null;
   }
   addHumanMarker(x: number, y: number, element: HTMLElement): maplibregl.Marker {
     const m = new maplibregl.Marker({ element, anchor: 'bottom', pitchAlignment: 'viewport', rotationAlignment: 'viewport' })

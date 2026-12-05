@@ -6,7 +6,7 @@ import type {
 import type {
   VenueMetaDto, FloorGeoDto, PoiDto, RouteDto, ServicePointDto,
   ChannelDto, MessageDto, Page, FriendDto, DmDto, NpcDto, BubbleDto, QueueStateDto,
-  AiAskReq, AiAnswerDto,
+  AiAskReq, AiAnswerDto, FocusDetailDto,
 } from './types';
 
 export interface HttpApiOptions {
@@ -115,6 +115,22 @@ class HttpRealtime implements RealtimeClient {
       case 'friend.update':
         this.h.onFriendUpdate?.(p.friends as FriendDto[]);
         break;
+      case 'focus.detail': {
+        const d = p.detail as Record<string, unknown> | null;
+        if (d) {
+          this.h.onFocusDetail?.({
+            walkerId: d.walker_id as number,
+            archetype: d.archetype as string,
+            name: d.name as FocusDetailDto['name'],
+            phase: d.phase as string,
+            awaiting: d.awaiting as boolean,
+            departure: d.departure as number,
+            needs: d.needs as FocusDetailDto['needs'],
+            history: d.history as FocusDetailDto['history'],
+          });
+        }
+        break;
+      }
       case 'error':
         this.h.onError?.(p.code as string, p.msg as string);
         break;
@@ -135,6 +151,9 @@ class HttpRealtime implements RealtimeClient {
     this.send({ type: 'dm.send', payload: { to_user: toUser, body } });
   }
   queryPresence(): void { this.send({ type: 'presence.query', payload: {} }); }
+  queryFocus(walkerId: number): void {
+    this.send({ type: 'focus.query', payload: { walker_id: walkerId } });
+  }
   disconnect(): void {
     if (this.hb) clearInterval(this.hb);
     this.hb = null;

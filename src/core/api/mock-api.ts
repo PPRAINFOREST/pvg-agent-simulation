@@ -146,6 +146,7 @@ class MockRealtime implements RealtimeClient {
   }
 
   queryPresence(_cell?: string): void {}
+  queryFocus(_walkerId: number): void {}
 
   disconnect(): void {
     if (this.queueTimer) clearInterval(this.queueTimer);

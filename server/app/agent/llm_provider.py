@@ -70,6 +70,66 @@ def build_providers() -> list[ProviderConfig]:
     return [p for p in providers if p.api_key]
 
 
+def build_focus_providers() -> list[ProviderConfig]:
+    """焦点旅客专用 provider 顺序：ecnu-plus 主、ecnu-max 备、DeepSeek 兜底。
+
+    与问答链路 build_providers 分开，避免免费校内通道的可用性影响通用问答。
+    ChatECNU 同 base_url 下两个模型按延迟与能力拆成两个 provider，plus 失败再切 max。
+    """
+    providers: list[ProviderConfig] = []
+    if settings.chatecnu_api_key:
+        base = settings.chatecnu_base.rstrip("/")
+        providers.append(
+            ProviderConfig(
+                name="ecnu-plus",
+                base_url=base,
+                model=settings.chatecnu_plus_model,
+                api_key=settings.chatecnu_api_key,
+            )
+        )
+        providers.append(
+            ProviderConfig(
+                name="ecnu-max",
+                base_url=base,
+                model=settings.chatecnu_max_model,
+                api_key=settings.chatecnu_api_key,
+            )
+        )
+    if settings.deepseek_api_key:
+        providers.append(
+            ProviderConfig(
+                name="deepseek",
+                base_url=settings.deepseek_base.rstrip("/"),
+                model=settings.deepseek_model,
+                api_key=settings.deepseek_api_key,
+            )
+        )
+    return providers
+
+
+async def focus_chat_with_failover(messages: list[Message], tools: list[ToolSpec],
+                                   *, temperature: float = 0.2,
+                                   timeout: float) -> ChatResponse:
+    """焦点决策调用：按 plus → max → DeepSeek 顺序切换，全部不可用抛 LLMUnavailable。
+
+    温度压低到 0.2，让封闭枚举决策尽量稳定可复现；tools 为必填，无 tool_call 时
+    由上层回退规则。
+    """
+    providers = build_focus_providers()
+    if not providers:
+        raise LLMUnavailable("未配置焦点旅客可用大模型 API key")
+
+    last_error: Exception | None = None
+    for cfg in providers:
+        try:
+            provider = LLMProvider(cfg, timeout=timeout, max_retries=0)
+            return await provider.chat(messages, tools, temperature)
+        except LLMError as exc:
+            last_error = exc
+            logger.warning("焦点 provider %s 不可用，尝试切换：%s", cfg.name, exc)
+    raise LLMUnavailable(f"焦点全部 provider 不可用：{last_error}")
+
+
 class LLMProvider:
     def __init__(self, config: ProviderConfig, *, timeout: float = 60.0,
                  max_retries: int = 2):
